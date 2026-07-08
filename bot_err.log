@@ -1,0 +1,28 @@
+2026-07-08 00:36:13,599 [WARNING] discord.client: PyNaCl is not installed, voice will NOT be supported
+2026-07-08 00:36:13,603 [WARNING] discord.client: davey is not installed, voice will NOT be supported
+[2026-07-08 00:36:13] [INFO    ] discord.client: logging in using static token
+2026-07-08 00:36:13,610 [INFO] discord.client: logging in using static token
+2026-07-08 00:37:14,422 [INFO] __main__: Расширения загружены, команды синхронизированы
+Traceback (most recent call last):
+  File "C:\Users\alexa\Desktop\bots\LuminaryBot\main.py", line 45, in <module>
+    bot.run(DISCORD_TOKEN)
+    ~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\alexa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\discord\client.py", line 933, in run
+    asyncio.run(runner())
+    ~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\alexa\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "C:\Users\alexa\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\alexa\AppData\Local\Python\pythoncore-3.14-64\Lib\asyncio\base_events.py", line 719, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "C:\Users\alexa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\discord\client.py", line 922, in runner
+    await self.start(token, reconnect=reconnect)
+  File "C:\Users\alexa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\discord\client.py", line 851, in start
+    await self.connect(reconnect=reconnect)
+  File "C:\Users\alexa\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\discord\client.py", line 775, in connect
+    raise PrivilegedIntentsRequired(exc.shard_id) from None
+discord.errors.PrivilegedIntentsRequired: Shard ID None is requesting privileged intents that have not been explicitly enabled in the developer portal. It is recommended to go to https://discord.com/developers/applications/ and explicitly enable the privileged intents within your application's page. If this is not possible, then consider disabling the privileged intents instead.
