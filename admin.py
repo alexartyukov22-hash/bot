@@ -52,14 +52,21 @@ class Admin(commands.Cog):
     @commands.command(name="adminlist")
     @is_bot_admin()
     async def adminlist(self, ctx: commands.Context):
-        admins = db.get_bot_admins(ctx.guild.id)
-        if not admins:
-            return await ctx.reply("Нет администраторов")
-        mentions = []
-        for uid in admins:
-            m = ctx.guild.get_member(uid)
-            mentions.append(f"• {m.mention} (`{uid}`)" if m else f"• `{uid}`")
-        embed = discord.Embed(title=f"Администраторы бота ({len(admins)})", description="\n".join(mentions), color=0x57F287)
+        owner_id = ctx.bot.owner_id
+        owner = ctx.guild.get_member(owner_id)
+        owner_text = f"👑 {owner.mention} (`{owner_id}`)" if owner else f"👑 `{owner_id}`"
+
+        admins = [u for u in db.get_bot_admins(ctx.guild.id) if u != owner_id]
+        if admins:
+            lines = []
+            for uid in admins:
+                m = ctx.guild.get_member(uid)
+                lines.append(f"• {m.mention} (`{uid}`)" if m else f"• `{uid}`")
+            desc = f"**Владелец:**\n{owner_text}\n\n**Администраторы:**\n" + "\n".join(lines)
+        else:
+            desc = f"**Владелец:**\n{owner_text}\n\nАдминистраторов нет"
+
+        embed = discord.Embed(title="Доступ к боту", description=desc, color=0x57F287)
         await ctx.reply(embed=embed)
 
     @commands.command(name="antinuke")
