@@ -1,6 +1,9 @@
+import os
+import asyncio
 import logging
 
 import discord
+from aiohttp import web
 from discord.ext import commands
 
 from config import DISCORD_TOKEN
@@ -23,12 +26,27 @@ class LuminaryBot(commands.Bot):
             help_command=None,
             owner_id=OWNER_ID,
         )
+        self._web_task = None
 
     async def setup_hook(self):
         init_db()
         await self.load_extension("cogs.admin")
         await self.load_extension("cogs.events")
         log.info("Расширения загружены")
+        self._web_task = asyncio.create_task(self._run_http())
+
+    async def _run_http(self):
+        async def health(request):
+            return web.Response(text="OK")
+
+        app = web.Application()
+        app.router.add_get("/", health)
+        port = int(os.environ.get("PORT", 8080))
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "0.0.0.0", port)
+        await site.start()
+        log.info(f"HTTP server on port {port}")
 
     async def on_ready(self):
         log.info(f"Бот {self.user} ({self.user.id}) запущен и готов к работе")

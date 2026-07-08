@@ -109,27 +109,35 @@ class Events(commands.Cog):
     async def on_member_join(self, member: discord.Member):
         guild = member.guild
         config = db.get_guild_config(guild.id)
-        if not config or not config["enabled"]:
-            return
 
-        now = discord.utils.utcnow()
-        age = (now - member.created_at).days
-        if age < 7:
-            try:
-                await guild.ban(member, reason=f"Anti-Nuke: аккаунту меньше 7 дней ({age}д)")
-            except discord.Forbidden:
-                pass
+        if config and config["enabled"]:
+            now = discord.utils.utcnow()
+            age = (now - member.created_at).days
+            if age < 7:
+                try:
+                    await guild.ban(member, reason=f"Anti-Nuke: аккаунту меньше 7 дней ({age}д)")
+                except discord.Forbidden:
+                    pass
 
-            log_channel_id = config.get("log_channel_id")
-            if log_channel_id:
-                channel = guild.get_channel(log_channel_id)
-                if channel:
-                    embed = discord.Embed(
-                        title="Заблокирован новый аккаунт",
-                        description=f"{member.mention} (`{member.id}`)\nВозраст: {age} дней",
-                        color=0xED4245,
-                    )
-                    await channel.send(embed=embed)
+                log_channel_id = config.get("log_channel_id")
+                if log_channel_id:
+                    channel = guild.get_channel(log_channel_id)
+                    if channel:
+                        embed = discord.Embed(
+                            title="Заблокирован новый аккаунт",
+                            description=f"{member.mention} (`{member.id}`)\nВозраст: {age} дней",
+                            color=0xED4245,
+                        )
+                        await channel.send(embed=embed)
+
+        ar = db.get_auto_role(guild.id)
+        if ar and ar["enabled"] and ar["role_id"]:
+            role = guild.get_role(ar["role_id"])
+            if role:
+                try:
+                    await member.add_roles(role, reason="Auto-Role")
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
 
     @commands.Cog.listener()
     async def on_guild_available(self, guild: discord.Guild):

@@ -42,6 +42,159 @@ class Admin(commands.Cog):
         embed = discord.Embed(title=f"{user.mention} теперь администратор бота", color=SUCCESS_COLOR)
         await ctx.reply(embed=embed)
 
+    @commands.command(name="news")
+    async def news(self, ctx: commands.Context, *, text: str):
+        if not db.is_news_allowed(ctx.guild.id, ctx.author.id) and not await ctx.bot.is_owner(ctx.author) and not db.is_bot_admin(ctx.guild.id, ctx.author.id):
+            return await ctx.reply("У тебя нет доступа к этой команде")
+        channel = ctx.bot.get_channel(1523409444019634397)
+        if not channel:
+            return await ctx.reply("Канал для новостей не найден")
+        await channel.send(f"@everyone\n\n{text}")
+        await ctx.reply("Новость отправлена")
+
+    @commands.command(name="news-add")
+    @is_bot_admin()
+    async def news_add(self, ctx: commands.Context, user: discord.Member):
+        db.add_news_allowed(ctx.guild.id, user.id)
+        embed = discord.Embed(title=f"{user.mention} может использовать !news", color=SUCCESS_COLOR)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="news-remove")
+    @is_bot_admin()
+    async def news_remove(self, ctx: commands.Context, user: discord.Member):
+        db.remove_news_allowed(ctx.guild.id, user.id)
+        embed = discord.Embed(title=f"{user.mention} больше не может использовать !news", color=ERROR_COLOR)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="news-list")
+    @is_bot_admin()
+    async def news_list(self, ctx: commands.Context):
+        users = db.get_news_allowed(ctx.guild.id)
+        if not users:
+            return await ctx.reply("Нет пользователей с доступом к !news")
+        mentions = []
+        for uid in users:
+            m = ctx.guild.get_member(uid)
+            mentions.append(f"• {m.mention} (`{uid}`)" if m else f"• `{uid}`")
+        embed = discord.Embed(title="Доступ к !news", description="\n".join(mentions), color=0x57F287)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="ls")
+    async def ls(self, ctx: commands.Context, user: discord.Member, *, text: str):
+        if not db.is_ls_allowed(ctx.guild.id, ctx.author.id) and not await ctx.bot.is_owner(ctx.author) and not db.is_bot_admin(ctx.guild.id, ctx.author.id):
+            return await ctx.reply("У тебя нет доступа к этой команде")
+        try:
+            await user.send(f"📩 **Сообщение от администрации:**\n\n{text}")
+            await ctx.reply(f"Сообщение отправлено {user.mention}")
+        except (discord.Forbidden, discord.HTTPException):
+            await ctx.reply(f"{user.mention} не принимает личные сообщения")
+
+    @commands.command(name="ls-add")
+    @is_bot_admin()
+    async def ls_add(self, ctx: commands.Context, user: discord.Member):
+        db.add_ls_allowed(ctx.guild.id, user.id)
+        embed = discord.Embed(title=f"{user.mention} может использовать !ls", color=SUCCESS_COLOR)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="ls-remove")
+    @is_bot_admin()
+    async def ls_remove(self, ctx: commands.Context, user: discord.Member):
+        db.remove_ls_allowed(ctx.guild.id, user.id)
+        embed = discord.Embed(title=f"{user.mention} больше не может использовать !ls", color=ERROR_COLOR)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="ls-list")
+    @is_bot_admin()
+    async def ls_list(self, ctx: commands.Context):
+        users = db.get_ls_allowed(ctx.guild.id)
+        if not users:
+            return await ctx.reply("Нет пользователей с доступом к !ls")
+        mentions = []
+        for uid in users:
+            m = ctx.guild.get_member(uid)
+            mentions.append(f"• {m.mention} (`{uid}`)" if m else f"• `{uid}`")
+        embed = discord.Embed(title="Доступ к !ls", description="\n".join(mentions), color=0x57F287)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="lsall")
+    async def lsall(self, ctx: commands.Context, *, text: str):
+        if not db.is_lsall_allowed(ctx.guild.id, ctx.author.id) and not await ctx.bot.is_owner(ctx.author) and not db.is_bot_admin(ctx.guild.id, ctx.author.id):
+            return await ctx.reply("У тебя нет доступа к этой команде")
+        await ctx.reply("Рассылка начата... это может занять время")
+        sent = 0
+        failed = 0
+        recipients = []
+        for member in ctx.guild.members:
+            if member.bot:
+                continue
+            recipients.append(member.id)
+            try:
+                await member.send(f"📢 **Массовая рассылка:**\n\n{text}")
+                sent += 1
+            except (discord.Forbidden, discord.HTTPException):
+                failed += 1
+        db.save_ls_recipients(ctx.guild.id, recipients)
+        embed = discord.Embed(
+            title="Рассылка завершена",
+            description=f"Отправлено: {sent}\nНе доставлено: {failed}",
+            color=SUCCESS_COLOR,
+        )
+        await ctx.send(embed=embed)
+
+    @commands.command(name="lsall-add")
+    @is_bot_admin()
+    async def lsall_add(self, ctx: commands.Context, user: discord.Member):
+        db.add_lsall_allowed(ctx.guild.id, user.id)
+        embed = discord.Embed(title=f"{user.mention} может использовать !lsall", color=SUCCESS_COLOR)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="lsall-remove")
+    @is_bot_admin()
+    async def lsall_remove(self, ctx: commands.Context, user: discord.Member):
+        db.remove_lsall_allowed(ctx.guild.id, user.id)
+        embed = discord.Embed(title=f"{user.mention} больше не может использовать !lsall", color=ERROR_COLOR)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="lsall-list")
+    @is_bot_admin()
+    async def lsall_list(self, ctx: commands.Context):
+        users = db.get_lsall_allowed(ctx.guild.id)
+        if not users:
+            return await ctx.reply("Нет пользователей с доступом к !lsall")
+        mentions = []
+        for uid in users:
+            m = ctx.guild.get_member(uid)
+            mentions.append(f"• {m.mention} (`{uid}`)" if m else f"• `{uid}`")
+        embed = discord.Embed(title="Доступ к !lsall", description="\n".join(mentions), color=0x57F287)
+        await ctx.reply(embed=embed)
+
+    @commands.command(name="lsdelsms")
+    @is_owner()
+    async def lsdelsms(self, ctx: commands.Context):
+        recipients = db.get_ls_recipients(ctx.guild.id)
+        if not recipients:
+            return await ctx.reply("Нет сохранённых получателей рассылки")
+        await ctx.reply(f"Очистка ЛС у {len(recipients)} пользователей...")
+        total = 0
+        for uid in recipients:
+            member = ctx.guild.get_member(uid)
+            if not member:
+                continue
+            try:
+                dm = member.dm_channel or await member.create_dm()
+                async for msg in dm.history(limit=100):
+                    if msg.author.id == ctx.bot.user.id:
+                        try:
+                            await msg.delete()
+                            total += 1
+                        except (discord.Forbidden, discord.HTTPException):
+                            pass
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+        db.clear_ls_recipients(ctx.guild.id)
+        embed = discord.Embed(title=f"Удалено {total} сообщений бота у получателей рассылки", color=SUCCESS_COLOR)
+        await ctx.send(embed=embed)
+
     @commands.command(name="removeadmin")
     @is_bot_admin()
     async def removeadmin(self, ctx: commands.Context, user: discord.Member):
@@ -68,6 +221,10 @@ class Admin(commands.Cog):
 
         embed = discord.Embed(title="Доступ к боту", description=desc, color=0x57F287)
         await ctx.reply(embed=embed)
+
+    @commands.command(name="rolegive")
+    async def rolegive(self, ctx: commands.Context, *, role: str = None):
+        await ctx.reply(f"Команда получена. role={role}")
 
     @commands.command(name="antinuke")
     @is_bot_admin()
@@ -265,6 +422,89 @@ class Admin(commands.Cog):
         deleted = await ctx.channel.purge(limit=count + 1)
         embed = discord.Embed(title=f"Удалено {len(deleted) - 1} сообщ.", color=SUCCESS_COLOR)
         await ctx.send(embed=embed, delete_after=5)
+
+    @commands.group(name="voice-private")
+    @is_bot_admin()
+    async def voice_private(self, ctx: commands.Context):
+        if ctx.invoked_subcommand is None:
+            embed = discord.Embed(
+                title="Приватный войс",
+                description="Команды:\n"
+                            "`!voice-private-create <название>` — создать\n"
+                            "`!voice-private-add @user` — добавить пользователя\n"
+                            "`!voice-private-remove @user` — убрать пользователя\n"
+                            "`!voice-private-close` — удалить канал",
+                color=EMBED_COLOR,
+            )
+            await ctx.reply(embed=embed)
+
+    @voice_private.command(name="create")
+    async def vp_create(self, ctx: commands.Context, *, name: str = "Private"):
+        existing = db.get_private_voice_by_creator(ctx.guild.id, ctx.author.id)
+        if existing:
+            ch = ctx.guild.get_channel(existing["channel_id"])
+            if ch:
+                return await ctx.reply(f"У тебя уже есть приватный канал: {ch.mention}")
+
+        overwrites = {
+            ctx.guild.default_role: discord.PermissionOverwrite(connect=False, view_channel=False),
+            ctx.author: discord.PermissionOverwrite(connect=True, view_channel=True, speak=True, use_voice_activation=True),
+            ctx.guild.me: discord.PermissionOverwrite(connect=True, view_channel=True, manage_channels=True),
+        }
+        category = ctx.author.voice.channel.category if ctx.author.voice and ctx.author.voice.channel else None
+        channel = await ctx.guild.create_voice_channel(
+            name,
+            category=category,
+            overwrites=overwrites,
+            reason=f"Приватный канал {ctx.author}",
+        )
+        db.create_private_voice(channel.id, ctx.author.id, ctx.guild.id)
+        embed = discord.Embed(title=f"Приватный канал создан: {channel.name}", color=SUCCESS_COLOR)
+        await ctx.reply(embed=embed)
+        try:
+            await ctx.author.move_to(channel)
+        except (discord.Forbidden, discord.HTTPException):
+            pass
+
+    @voice_private.command(name="add")
+    async def vp_add(self, ctx: commands.Context, user: discord.Member):
+        pv = db.get_private_voice_by_creator(ctx.guild.id, ctx.author.id)
+        if not pv:
+            return await ctx.reply("У тебя нет приватного канала")
+        channel = ctx.guild.get_channel(pv["channel_id"])
+        if not channel:
+            db.delete_private_voice(pv["channel_id"])
+            return await ctx.reply("Канал уже удалён")
+        await channel.set_permissions(user, connect=True, view_channel=True)
+        embed = discord.Embed(title=f"{user.mention} добавлен в {channel.name}", color=SUCCESS_COLOR)
+        await ctx.reply(embed=embed)
+
+    @voice_private.command(name="remove")
+    async def vp_remove(self, ctx: commands.Context, user: discord.Member):
+        pv = db.get_private_voice_by_creator(ctx.guild.id, ctx.author.id)
+        if not pv:
+            return await ctx.reply("У тебя нет приватного канала")
+        channel = ctx.guild.get_channel(pv["channel_id"])
+        if not channel:
+            db.delete_private_voice(pv["channel_id"])
+            return await ctx.reply("Канал уже удалён")
+        if user == ctx.author:
+            return await ctx.reply("Нельзя убрать себя")
+        await channel.set_permissions(user, overwrite=None)
+        embed = discord.Embed(title=f"{user.mention} убран из {channel.name}", color=ERROR_COLOR)
+        await ctx.reply(embed=embed)
+
+    @voice_private.command(name="close")
+    async def vp_close(self, ctx: commands.Context):
+        pv = db.get_private_voice_by_creator(ctx.guild.id, ctx.author.id)
+        if not pv:
+            return await ctx.reply("У тебя нет приватного канала")
+        channel = ctx.guild.get_channel(pv["channel_id"])
+        db.delete_private_voice(pv["channel_id"])
+        if channel:
+            await channel.delete(reason=f"Приватный канал закрыт {ctx.author}")
+        embed = discord.Embed(title="Приватный канал удалён", color=ERROR_COLOR)
+        await ctx.reply(embed=embed)
 
 
 async def setup(bot: commands.Bot):
